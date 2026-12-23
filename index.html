@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pharmacy inventory trial</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#071a1f);--ink:light-dark(#0b2329,#e8f4f5);--soft:light-dark(#4b636a,#a3bcc1);--zone:light-dark(#e6f3f3,#0f2a31);--line:light-dark(#bdd3d5,#2a4a52);--band:light-dark(#00505f,#02343f);--go:light-dark(#00505f,#7fd6dc);--goink:light-dark(#fff,#04262d);--bad:light-dark(#c22a17,#ff8a75);--warn:light-dark(#8a5200,#f5bd62)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+header{background:var(--band);color:#fff}
+.in{max-width:1080px;margin:auto;padding-inline:max(16px,3vw)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0;padding-top:22px}
+h2{font-size:22px;line-height:1.2;margin:28px 0 8px}
+h3{font-size:17px;margin:20px 0 6px}
+p{margin:6px 0 12px;max-width:68ch}
+.months{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:3px;margin-top:4px}
+.months button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;height:136px;text-align:center;font-size:13px;line-height:1.3;color:#fff}
+.months i{display:block;background:#7fd6dc;border-radius:3px 3px 0 0;min-height:2px}
+.months .x i{background:#ff7a62}.months .s i{background:#ffc766}
+.months button:focus-visible{outline:3px solid #fff}
+.cap{font-size:15px;margin:12px 0 0}
+nav{display:flex;gap:4px;margin-top:16px}
+nav a{flex:1 1 auto;text-align:center;color:#fff;text-decoration:none;padding:11px 6px;border-radius:8px 8px 0 0;font-weight:700}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+main{padding-block:16px 90px}
+button,select,input,textarea{font:inherit;color:inherit}
+button.b,label.b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--go);background:none;color:var(--go);font-weight:700;cursor:pointer}
+button.p,label.p{background:var(--go);color:var(--goink)}
+button.d{border-color:var(--bad);color:var(--bad)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+input:not([type=checkbox],[type=radio],[type=file]),select,textarea{width:100%;min-height:44px;font-size:16px;padding:9px 11px;border:1px solid var(--soft);border-radius:8px;background:var(--bg)}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--go);flex:none}
+label{display:block;font-weight:700;font-size:15px}
+label input,label select,label textarea{font-weight:400;margin-top:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-block:12px}
+.row>.g{flex:1 1 180px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-block:12px}
+ul.l{list-style:none;margin:0;padding:0}
+ul.l>li{border-bottom:1px solid var(--line)}
+.it{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:12px 4px;align-items:baseline}
+div.it{cursor:default}
+button.it:hover{background:var(--zone)}button.it:focus-visible{outline:3px solid var(--warn)}
+.it b{overflow-wrap:anywhere}.it .n{font-size:20px;font-weight:700;text-align:end;font-variant-numeric:tabular-nums}
+small{font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+.bad{color:var(--bad);font-weight:700}.warn{color:var(--warn);font-weight:700}
+.box{background:var(--zone);border-radius:10px;padding:14px 16px;margin-block:14px}
+.pick label{display:flex;gap:10px;align-items:start;padding:10px 0;cursor:pointer}
+.pick label span{font-weight:400;display:block;color:var(--soft)}
+.chk{display:flex;gap:10px;align-items:center;margin-block:10px}
+dialog{border:0;border-radius:14px;padding:20px;width:min(560px,calc(100vw - 20px));max-height:92dvh;background:var(--bg);color:var(--ink);overflow:auto}
+dialog::backdrop{background:#001a20b3}
+dialog h2{margin-top:0;overflow-wrap:anywhere}
+#toast{position:fixed;inset:auto 12px 14px;margin:auto;max-width:520px;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;z-index:9}
+#toast button{all:unset;cursor:pointer;font-weight:700;text-decoration:underline;padding:8px}
+.ro .w{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>Pharmacy inventory</h1>
+<div id="chart" hidden><p class="cap">Units expiring each month. Tap a bar to see the items.</p><div class="months" id="months"></div></div>
+<nav aria-label="Sections"><a href="#stock">Stock</a><a href="#expiring">Expiring</a><a href="#pos">POS</a><a href="#history">History</a></nav>
+</div></header>
+<main class="in">
+<p class="box">Trial copy with sample items. What you enter stays in this browser only and is lost if you clear your browsing data, so please do not use it for real stock.</p>
+<p id="state" role="status">Loading your stock…</p>
+
+<section id="v-stock" hidden>
+<div id="empty" hidden>
+<h2>Start with your current stock</h2>
+<p>Add medicines one at a time, or bring in a list from Excel or CSV with names, quantities and expiry dates.</p>
+<div class="row w"><button class="b p" data-a="newItem">Add a medicine</button><button class="b" data-a="goAdd">Import a list</button><button class="b" data-a="sample">Try it with sample items</button></div>
+</div>
+<div id="has">
+<div class="row"><label class="g">Search name, code, lot or supplier<input id="q" type="search" autocomplete="off"></label>
+<label class="g">Show<select id="flt"><option value="all">All medicines</option><option value="low">Low or out: reorder list</option></select></label></div>
+<div class="row w"><button class="b p" data-a="newItem">Add a medicine</button><button class="b" data-a="goAdd">Import a list</button><button class="b csv" data-a="csvStock" hidden>Download all stock</button></div>
+<div class="box w" id="smp" hidden><p>Some of these are sample items, there for you to try things out.</p><button class="b" data-a="unsample">Remove the samples</button></div>
+<div class="row" id="reord" hidden><button class="b p" data-a="copyLow">Copy reorder list</button></div>
+<ul class="l" id="list"></ul><div class="row"><button class="b" id="more" data-a="more" hidden>Show more</button></div>
+</div>
+</section>
+
+<section id="v-expiring" hidden>
+<div class="row"><label class="g">Show stock expiring<select id="win"><option value="0">Already expired</option><option value="30">Within 30 days</option><option value="60">Within 60 days</option><option value="90" selected>Within 90 days</option><option value="180">Within 6 months</option><option value="365">Within 12 months</option><option value="none">No expiry date recorded</option></select></label>
+<button class="b p" data-a="copyExp">Copy list to share</button><button class="b csv" data-a="csvExp" hidden>Download</button></div>
+<p><small>The copied list pastes into Viber, Messenger, text or email.</small></p>
+<h2 id="exph"></h2><div id="explist"></div>
+</section>
+
+<section id="v-pos" hidden>
+<div class="pick" id="modes" role="radiogroup" aria-label="What to do with the file">
+<label><input type="radio" name="mode" value="stock" checked><div>Compare stock<span>Your POS stock-on-hand report against the stock here. Nothing changes.</span></div></label>
+<label class="w"><input type="radio" name="mode" value="sold"><div>Deduct sales<span>Your POS sales report. Units sold come off the stock here, earliest expiry first.</span></div></label>
+<label class="w"><input type="radio" name="mode" value="add"><div>Add stock from a list<span>Your starting stock or a delivery, with lot and expiry columns if you have them.</span></div></label>
+</div>
+<div class="row"><label class="b p" for="file">Choose Excel or CSV file</label><input id="file" type="file" accept=".csv,.xls,.xlsx,.txt,.tsv" style="position:absolute;opacity:0;width:1px;height:1px"><button class="b" data-a="samplePos" id="sposb" hidden>Use a sample POS file</button></div>
+<details><summary>Or paste rows copied from a spreadsheet</summary><label>Rows, with the column names on top<textarea id="paste" rows="5"></textarea></label><div class="row"><button class="b" data-a="paste">Read pasted rows</button></div></details>
+<div id="imp"></div>
+</section>
+
+<section id="v-history" hidden><h2>Files applied</h2><ul class="l" id="imports"></ul><h2>Stock changes</h2><ul class="l" id="log"></ul></section>
+</main>
+<datalist id="names"></datalist>
+<dialog id="dlg" aria-labelledby="dt"></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+// Trial copy: stands in for the Claude storage the real app uses, keeping everything in this browser.
+{
+const KEY='pharmacy-inventory-trial',L=[],copy=o=>JSON.parse(JSON.stringify(o));
+let mem={},can=true;
+const read=()=>{if(can)try{mem=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){if(!(e instanceof SyntaxError))can=false}return mem};
+const fire=()=>L.forEach(f=>f());
+const write=f=>{const d=read();f(d);if(can)try{localStorage.setItem(KEY,JSON.stringify(d))}catch{throw{code:'quota_exceeded'}}fire()};
+const merge=(a,b)=>{for(const k in b)if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==='object')merge(a[k],b[k]);else a[k]=b[k]};
+const snap=(p,d)=>({id:p.split('/').pop(),exists:p in d,data:()=>d[p],metadata:{fromCache:false}});
+const doc=p=>({get:async()=>snap(p,copy(read())),set:async v=>write(d=>{d[p]=copy(v)}),update:async v=>write(d=>merge(d[p]??={},copy(v)))});
+const collection=(c,by,n=Infinity)=>({orderBy:f=>collection(c,f),limit:n=>collection(c,by,n),onSnapshot(next){const f=()=>{const d=copy(read()),k=Object.keys(d).filter(k=>k.startsWith(c+'/'));if(by)k.sort((a,b)=>d[a][by]<d[b][by]?1:-1);next({docs:k.slice(0,n).map(k=>snap(k,d)),metadata:{fromCache:false}})};L.push(f);f()}});
+const save=async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)};
+addEventListener('storage',e=>e.key===KEY&&fire());
+window.trial={use:async n=>({db:{doc,collection},downloads:{save}}[n]??null)};
+const first=!Object.keys(read()).length;
+addEventListener('load',()=>{if(first)setTimeout(()=>document.querySelector('[data-a=sample]').click(),50)});
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const r3=n=>Math.round(n*1000)/1000;
+const num=n=>r3(n).toLocaleString('en-US');
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const day=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const nice=s=>s?day(s).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}):'no expiry date';
+const left=e=>e?Math.round((day(e)-day(iso(new Date())))/864e5):Infinity;
+const norm=s=>String(s??'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const ckey=s=>String(s??'').trim().toUpperCase().replace(/^0+(?=\d)/,'');
+const total=(it,ok=()=>true)=>r3(Object.values(it.batches).reduce((a,b)=>a+(ok(b)?b.qty:0),0));
+const sellable=it=>total(it,b=>left(b.exp)>=0);
+const peso=n=>'₱'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const value=bs=>bs.reduce((a,b)=>a+b.qty*(b.it.cost||0),0);
+const reorder=it=>{const s=sellable(it);return !s||it.low>0&&s<=it.low};
+const label=it=>it.name+(it.code?` [${it.code}]`:'');
+
+let db,dl,items={},imports=[],logs=[],ready=false,cap=200,month=null,imp=null,dlg=null,busy=false;
+
+/* Storage: stock/0..f each hold a slice of the items, so a whole file applies in at most 16 writes.
+   Item ids are random hex and the first digit names the slice. */
+let chain=Promise.resolve();
+const queue=f=>chain=chain.catch(()=>{}).then(f);
+const retry=async f=>{for(let i=0;;i++)try{return await f()}catch(e){if(i>3||!['unavailable','resource_exhausted'].includes(e.code))throw e;await new Promise(r=>setTimeout(r,600*2**i+Math.random()*400))}};
+const live=o=>{const r={};for(const[k,v]of Object.entries(o||{}))if(v){r[k]={...v,batches:{}};for(const[b,x]of Object.entries(v.batches||{}))if(x)r[k].batches[b]=x}return r};
+// shortcut: two devices changing the same batch in the same second keep only the last save, move to a server database when several tills write at once
+const edit=(sh,fn)=>queue(async()=>{
+  const ref=db.doc('stock/'+sh),snap=await retry(()=>ref.get());
+  const doc=snap.exists?snap.data():{},patch=fn(live(doc.items),doc.applied||{});
+  if(patch)await retry(()=>snap.exists?ref.update(patch):ref.set(patch));
+});
+const putDoc=(path,data)=>queue(async()=>{const ref=db.doc(path),s=await retry(()=>ref.get());await retry(()=>s.exists?ref.update(data):ref.set(data))});
+const note=(name,text)=>{const now=new Date();return putDoc('log/'+iso(now),{day:iso(now),e:{[uid()]:{t:now.getTime(),name,text}}})};
+const fail=e=>{console.error(e);const m=(e.code==='quota_exceeded'?'Not saved: the storage is full.':e.code==='invalid_argument'?'Not saved: you may only have permission to view.':'Not saved. Check your connection and try again.');$('dlg').open&&$('ferr')?$('ferr').textContent=m:toast(m)};
+const save=async f=>{if(busy)return;busy=true;try{await f()}catch(e){fail(e)}finally{busy=false;render()}};
+
+let tt;
+const toast=(msg,undo)=>{clearTimeout(tt);const t=$('toast');t.textContent='';const s=document.createElement('span');s.textContent=msg;t.append(s);
+  if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{t.hidden=true;save(undo)};t.append(b)}
+  t.hidden=false;tt=setTimeout(()=>t.hidden=true,undo?12000:6000)};
+
+/* Matching rows in a file to medicines */
+const index=()=>{const c={},n={},a={};const put=(m,k,p)=>{if(k)m[k]=k in m&&m[k]!==p?null:p};
+  for(const[p,it]of Object.entries(items)){put(c,ckey(it.code),p);put(n,norm(it.name),p);for(const k in it.alias||{})a[k]=p}return{c,n,a}};
+const akey=r=>r.code?'c:'+ckey(r.code):'n:'+norm(r.name);
+const find=(ix,r)=>{const k=ckey(r.code);if(ix.a[akey(r)])return ix.a[akey(r)];if(k&&ix.c[k])return ix.c[k];
+  const p=ix.n[norm(r.name)];return p&&!(k&&items[p]?.code&&ckey(items[p].code)!==k)?p:null};
+const toNum=v=>{if(typeof v==='number')return v;let s=String(v??'').trim().replace(/[,\s]/g,'');if(/^\(.*\)$/.test(s))s='-'+s.slice(1,-1);const m=s.match(/^-?\d*\.?\d+/);return m?+m[0]:NaN};
+const MON='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+const toDate=(v,dm)=>{
+  const mk=(y,m,d)=>{y=+y;if(y<100)y+=2000;m=+m;const last=new Date(y,m,0).getDate();d=d==null?last:+d;return y>=2000&&y<=2100&&m>=1&&m<=12&&d>=1&&d<=last?`${y}-${pad(m)}-${pad(d)}`:null};
+  if(typeof v==='number'){const o=v>20000&&v<80000&&XLSX.SSF.parse_date_code(v);return o?mk(o.y,o.m,o.d):null}
+  const s=String(v??'').trim().toLowerCase();let m;
+  if(m=s.match(/^(\d{4})[-\/.](\d{1,2})(?:[-\/.](\d{1,2}))?(?:[t ].*)?$/))return mk(m[1],m[2],m[3]);
+  if(m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})(?: .*)?$/)){let[a,b]=[+m[1],+m[2]];if(dm&&b<=12||a>12)[a,b]=[b,a];return mk(m[3],a,b)}
+  if(m=s.match(/^(\d{1,2})[-\/.](\d{4}|\d{2})$/))return mk(m[2],m[1]);
+  const w=s.match(/[a-z]{3,}/),mo=w?MON.indexOf(w[0].slice(0,3))+1:0,d=s.match(/\d+/g)||[];
+  if(!mo)return null;if(d.length===1)return mk(d[0],mo);if(d.length===2)return mk(d[1],mo,d[0]);return null};
+
+/* Reading files */
+const lib=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>{s.remove();no(new Error('reader'))};document.head.append(s)});
+const COL={code:[/bar ?code|sku|upc|plu/i,/(item|product|stock).*(code|no\b|id\b|#)/i,/^(code|id)$/i],name:[/description|(product|item|medicine|drug|generic).*name/i,/name|product|item|medicine|particular/i],
+  lot:[/lot|batch/i],exp:[/exp/i],cost:[/(unit|purchase|buying).*(cost|price)|cost/i],supplier:[/supplier|vendor|distributor/i],stock:[/on.?hand|soh|balance|remaining|ending/i,/qty|quantity|stock|units|count|pcs/i],sold:[/(qty|quantity|units?).*sold|sold.*(qty|quantity)|sales? (qty|quantity)/i,/sold|qty|quantity|units|pcs/i],add:[/qty|quantity|on.?hand|units|pcs|stock|count|balance/i]};
+const guess=(head,mode)=>{const used=new Set,out={};for(const[f,rs]of[['code',COL.code],['lot',COL.lot],['exp',COL.exp],['cost',COL.cost],['supplier',COL.supplier],['qty',COL[mode]],['name',COL.name]]){out[f]=-1;
+  for(const r of rs){const i=head.findIndex((h,i)=>!used.has(i)&&r.test(h)&&!(f==='qty'&&/price|amount|cost|value|total sales/i.test(h)));if(i>=0){out[f]=i;used.add(i);break}}}return out};
+const load=async(src,name)=>{
+  try{await lib()}catch{return toast('The file reader could not load. Check your connection.')}
+  let g;try{let wb;
+    if(typeof src==='string')wb=XLSX.read(src,{type:'string',raw:true});
+    else{const u=new Uint8Array(src),bin=u[0]===0x50&&u[1]===0x4b||u[0]===0xd0&&u[1]===0xcf;
+      if(bin)wb=XLSX.read(u,{type:'array'});else{let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(u)}catch{t=new TextDecoder('windows-1252').decode(u)}wb=XLSX.read(t,{type:'string',raw:true})}}
+    g=wb.SheetNames.map(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''})).sort((a,b)=>b.length-a.length)[0].filter(r=>r.some(c=>c!==''))
+  }catch(e){console.error(e);return toast('That file could not be read. Try saving it as CSV or Excel.')}
+  if(!g||g.length<2)return toast('No rows found. The first row should hold the column names.');
+  const all=Object.values(COL).flat(),score=r=>r.filter(c=>typeof c==='string'&&c.length<40&&all.some(x=>x.test(c))).length;
+  let h=0;g.slice(0,20).forEach((r,i)=>{if(score(r)>score(g[h]))h=i});
+  const head=g[h].map((c,i)=>String(c).trim()||'Column '+(i+1)),mode=imp?.mode||modeNow();
+  imp={mode,name,head,rows:g.slice(h+1),map:guess(head,mode),dm:'0',from:iso(new Date()),to:iso(new Date()),all:false,ok:false};render(true)};
+const modeNow=()=>document.querySelector('[name=mode]:checked').value;
+const rowsOf=()=>{const m=imp.map,at=(r,f)=>m[f]<0?'':r[m[f]]??'';let skip=0;const out=[];
+  for(const r of imp.rows){const x={code:String(at(r,'code')).trim().slice(0,60),name:String(at(r,'name')).trim().replace(/\s+/g,' ').slice(0,120),qty:toNum(at(r,'qty')),lot:String(at(r,'lot')).trim().slice(0,40),rawExp:at(r,'exp'),cost:Math.max(0,toNum(at(r,'cost'))||0),supplier:String(at(r,'supplier')).trim().slice(0,80)};
+    if((!x.code&&!x.name)||isNaN(x.qty)||(!x.code&&/^(grand |sub ?)?total/i.test(x.name)))skip++;else out.push(x)}
+  return{out,skip}};
+const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)+s.length.toString(36)};
+
+/* Works out what a file means. Pure: reads items, changes nothing. */
+const plan=()=>{const{out,skip}=rowsOf(),ix=index(),un={},sum={};
+  if(imp.mode==='add'){const news={},lines={},nb={};let bad=0,noexp=0;const nc={},nn={};
+    for(const r of out){if(r.qty<0){bad++;continue}
+      let p=find(ix,r),def;const k=ckey(r.code),n=norm(r.name);
+      if(!p)p=(k&&nc[k])||(!k||!nc[k]?(nn[n]&&!(k&&news[nn[n]].code&&ckey(news[nn[n]].code)!==k)?nn[n]:null):null);
+      if(!p){p=uid();news[p]={name:r.name||r.code,code:r.code,unit:'pcs',low:0,cost:r.cost,supplier:r.supplier}}
+      if(news[p]){if(k){nc[k]=p;news[p].code||=r.code}news[p].cost||=r.cost;news[p].supplier||=r.supplier;if(n)nn[n]??=p;def=news[p]}
+      const exp=r.rawExp===''?null:toDate(r.rawExp,imp.dm==='1');if(!exp)noexp++;
+      const key=p+'|'+r.lot.toUpperCase()+'|'+(exp||'');
+      nb[key]??=Object.entries(items[p]?.batches||{}).find(([,b])=>(b.lot||'').toUpperCase()===r.lot.toUpperCase()&&(b.exp||'')===(exp||''))?.[0]||uid();
+      const l=lines[key]??={p,b:nb[key],d:0,lot:r.lot,exp:exp||''};l.d=r3(l.d+r.qty);if(def)l.def=def}
+    return{lines:Object.values(lines),news:Object.keys(news).length,news_:news,bad,noexp,skip}}
+  for(const r of out){const p=find(ix,r);if(p)sum[p]=r3((sum[p]||0)+r.qty);else{const u=un[akey(r)]??={...r,qty:0};u.qty=r3(u.qty+r.qty)}}
+  const unmatched=Object.values(un);
+  if(imp.mode==='stock'){const rows=Object.entries(items).map(([p,it])=>({p,it,ours:total(it),pos:sum[p]??null})).filter(r=>r.pos!==null||r.ours).map(r=>({...r,diff:r3(r.ours-(r.pos??0))}));
+    rows.sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff)||a.it.name.localeCompare(b.it.name));return{rows,off:rows.filter(r=>r.diff),unmatched,skip}}
+  const lines=[],short=[],ret=[],sold=[];
+  for(const[p,q]of Object.entries(sum)){const it=items[p];if(q<0){ret.push({it,q:-q});continue}if(!q)continue;sold.push({p,it,q});let need=q;
+    const bs=Object.entries(it.batches).filter(([,b])=>b.qty>0).sort(([,a],[,b])=>(left(a.exp)<0)-(left(b.exp)<0)||(a.exp||'9').localeCompare(b.exp||'9'));
+    for(const[b,x]of bs){if(!need)break;const t=Math.min(need,x.qty);lines.push({p,b,d:-t});need=r3(need-t)}
+    if(need)short.push({p,it,q,need})}
+  return{lines,short,ret,sold,unmatched,skip}};
+
+/* Applies or undoes a file. Each slice records the file's id in the same write, so repeating is safe. */
+const run=async(rec,undo)=>{const want=undo?2:1,by={};for(const l of rec.lines)(by[l.p[0]]??=[]).push(l);
+  for(const[sh,ls]of Object.entries(by))await edit(sh,(its,ap)=>{const cur=ap[rec.id]||0;if(cur===want)return null;
+    // an undo of a file that stopped halfway must leave untouched slices alone
+    if(undo&&cur!==1)return{applied:{[rec.id]:2}};
+    const o={};for(const l of ls){const it=its[l.p];if(!it&&(undo||!l.def))continue;
+      const e=o[l.p]??={...(it?{}:l.def),batches:{}},c=e.batches[l.b]??={...(l.exp===undefined||it?.batches[l.b]?{}:{lot:l.lot,exp:l.exp}),qty:it?.batches[l.b]?.qty||0};
+      c.qty=Math.max(0,r3(c.qty+(undo?-l.d:l.d)))}
+    return{items:o,applied:{[rec.id]:want}}});
+  await putDoc('imports/'+rec.id,{status:undo?'undone':'done'})};
+const apply=async()=>{const m=imp,pl=plan(),h=hash(JSON.stringify([m.mode,m.rows])),group=uid(),recs=[];
+  for(let i=0;i<pl.lines.length;i+=800)recs.push({id:uid(),at:Date.now(),group,kind:m.mode,file:m.name.slice(0,100),hash:h,from:m.mode==='sold'?m.from:'',to:m.mode==='sold'?m.to:'',status:'started',units:r3(Math.abs(pl.lines.slice(i,i+800).reduce((a,l)=>a+l.d,0))),lines:pl.lines.slice(i,i+800)});
+  // every record is stored before any stock moves, so an interrupted file can be finished from History
+  for(const r of recs)await putDoc('imports/'+r.id,r);
+  imp=null;$('file').value='';
+  try{for(const r of recs)await run(r)}catch(e){console.error(e);location.hash='history';return toast('Stopped part way. Tap Finish next to this file when you are back online.')}
+  toast(m.mode==='sold'?'Sales deducted.':'Stock added.',async()=>{for(const r of recs)await run(r,true);toast('Undone.')});location.hash=m.mode==='sold'?'history':'stock'};
+const dupes=()=>{const h=hash(JSON.stringify([imp.mode,imp.rows])),on=imports.filter(r=>r.status!=='undone'&&r.kind===imp.mode);
+  if(on.some(r=>r.hash===h))return'This same file was already applied.';
+  if(imp.mode==='sold'&&on.some(r=>r.from<=imp.to&&r.to>=imp.from))return'Sales for some of these dates were already deducted.';return''};
+
+/* Views */
+const batches=()=>Object.entries(items).flatMap(([p,it])=>Object.entries(it.batches).filter(([,b])=>b.qty>0).map(([id,b])=>({p,id,it,...b})));
+const expRows=()=>{const w=$('win').value;return batches().filter(b=>month?month==='x'?left(b.exp)<0:(b.exp||'').startsWith(month)&&left(b.exp)>=0:w==='none'?!b.exp:b.exp&&(w==='0'?left(b.exp)<0:left(b.exp)<=+w)).sort((a,b)=>(a.exp||'').localeCompare(b.exp||'')||a.it.name.localeCompare(b.it.name))};
+const mname=m=>day(m+'-01').toLocaleDateString('en-US',{month:'long',year:'numeric'});
+const expTitle=()=>month==='x'?'Already expired':month?'Expiring in '+mname(month):$('win').selectedOptions[0].text.replace(/^Within/,'Expired or expiring within');
+const when=e=>{const d=left(e);return!e?'<span class="warn">no expiry date</span>':d<0?`<span class="bad">expired ${esc(nice(e))}</span>`:d<=90?`<span class="warn">expires ${esc(nice(e))}, ${d===0?'today':d+(d===1?' day':' days')+' left'}</span>`:'expires '+esc(nice(e))};
+const views={
+stock(){const n=Object.keys(items).length;$('empty').hidden=!!n;$('has').hidden=!n;$('smp').hidden=!Object.values(items).some(i=>i.sample);
+  const q=norm($('q').value),f=$('flt').value;
+  const rows=Object.entries(items).filter(([,it])=>(!q||norm([it.name,it.code,it.supplier,...Object.values(it.batches).map(b=>b.lot)].join(' ')).includes(q))&&(f==='all'||reorder(it))).sort(([,a],[,b])=>a.name.localeCompare(b.name));
+  $('list').innerHTML=rows.slice(0,cap).map(([p,it])=>{const t=total(it),s=sellable(it),e=Object.values(it.batches).filter(b=>b.qty>0&&b.exp).map(b=>b.exp).sort()[0];
+    return`<li><button class="it" data-a="open" data-p="${esc(p)}"><b>${esc(it.name)}</b><span class="n">${num(t)} <small>${esc(it.unit)}</small></span><small>${t?(e?'Earliest '+when(e):when('')):'<span class="bad">out of stock</span>'}</small><small>${it.low&&s<=it.low?'<span class="bad">low stock</span>':''}</small></button></li>`}).join('')||'<li><p>Nothing matches.</p></li>';
+  $('reord').hidden=f==='all'||!rows.length;$('more').hidden=rows.length<=cap},
+expiring(){const r=expRows();$('exph').textContent=`${expTitle()}: ${r.length} ${r.length===1?'batch':'batches'}`;
+  const v=value(r),nc=r.some(b=>!b.it.cost);$('explist').innerHTML=(v?`<p><b>${peso(v)}</b> at cost${nc?'. Medicines with no cost entered are not included':''}.</p>`:nc?'<p><small>Enter a cost per unit for each medicine to see how much money this is.</small></p>':'')+(month?'<button class="b" data-a="allm">Clear month</button>':'')+`<ul class="l">${r.slice(0,500).map(b=>`<li><button class="it" data-a="open" data-p="${esc(b.p)}"><b>${esc(b.it.name)}</b><span class="n">${num(b.qty)} <small>${esc(b.it.unit)}</small></span><small>${b.lot?'Lot '+esc(b.lot)+', ':''}${when(b.exp)}</small></button></li>`).join('')||'<li><p>Nothing here. No stock falls in this range.</p></li>'}</ul>${r.length>500?'<p>Showing the first 500. The copied list has all of them.</p>':''}`},
+pos(){$('sposb').hidden=!Object.values(items).some(i=>i.sample);const box=$('imp');if(!imp){box.innerHTML='';return}
+  const m=imp.map,sel=(f,t)=>`<label>${t}<select id="m-${f}" data-map="${f}"><option value="-1">Not in the file</option>${imp.head.map((h,i)=>`<option value="${i}"${m[f]===i?' selected':''}>${esc(h)}</option>`).join('')}</select></label>`;
+  let h=`<h2>${esc(imp.name)}</h2><p>${num(imp.rows.length)} rows. Check that each column below is right.</p><div class="grid">${sel('name','Medicine name')}${sel('code','Code or barcode')}${sel('qty',{stock:'POS stock on hand',sold:'Units sold',add:'Quantity'}[imp.mode])}${imp.mode==='add'?sel('lot','Lot number')+sel('exp','Expiry date')+sel('cost','Cost per unit')+sel('supplier','Supplier')+`<label>03/04/2027 means<select id="dm"><option value="0">March 4 (month first)</option><option value="1"${imp.dm==='1'?' selected':''}>April 3 (day first)</option></select></label>`:''}${imp.mode==='sold'?`<label>Sales from<input type="date" id="from" value="${esc(imp.from)}"></label><label>Sales up to<input type="date" id="to" value="${esc(imp.to)}"></label>`:''}</div>`;
+  if(m.qty<0||(m.name<0&&m.code<0)){box.innerHTML=h+'<p class="warn">Pick the quantity column and a name or code column to continue.</p>';return}
+  const pl=plan(),sk=pl.skip+(pl.bad||0);
+  if(sk)h+=`<p><small>${num(sk)} ${sk===1?'row was':'rows were'} left out: no name, no valid quantity, or a total line.</small></p>`;
+  if(imp.mode==='stock'){const show=imp.all?pl.rows:pl.off;
+    h+=`<h2>${pl.off.length?`${num(pl.off.length)} of ${num(pl.rows.length)} medicines do not match`:pl.rows.length?'Everything matches':'No medicines to compare'}</h2><div class="row"><button class="b" data-a="copyCmp">Copy differences</button>${dl?'<button class="b" data-a="csvCmp">Download</button>':''}<label class="chk"><input type="checkbox" id="showall"${imp.all?' checked':''}>Also show matches</label></div><p><small>Count the shelf for each one, then tap it to correct the stock here.</small></p><ul class="l">${show.slice(0,300).map(r=>`<li><button class="it" data-a="open" data-p="${esc(r.p)}"><b>${esc(r.it.name)}</b><span class="n ${r.diff?'bad':''}">${r.diff>0?'+':''}${num(r.diff)}</span><small>Here ${num(r.ours)}, POS ${r.pos===null?'does not list it':num(r.pos)}</small><small>${r.diff>0?'more here':r.diff<0?'fewer here':'match'}</small></button></li>`).join('')}</ul>${show.length>300?'<p>Showing the 300 biggest differences.</p>':''}`}
+  if(imp.mode==='sold'){h+=`<h2>${num(pl.sold.reduce((a,s)=>a+s.q,0))} units sold across ${num(pl.sold.length)} medicines</h2>`;
+    if(pl.short.length)h+=`<div class="box"><h3>Sold more than the stock here</h3><p>These go down to zero. Check for a delivery that was not recorded.</p><ul class="l">${pl.short.map(s=>`<li><div class="it"><b>${esc(s.it.name)}</b><span class="n bad">${num(s.need)} over</span><small>Sold ${num(s.q)}</small></div></li>`).join('')}</ul></div>`;
+    if(pl.ret.length)h+=`<p class="warn">Returns are not added back: ${pl.ret.map(r=>esc(r.it.name)+' ('+num(r.q)+')').join(', ')}. Add them by hand if they are fit to sell.</p>`}
+  if(pl.unmatched?.length){h+=`<div class="box"><h3>${num(pl.unmatched.length)} in the POS file not found here</h3><p>${imp.mode==='sold'?'These will not be deducted. ':''}Link each to a medicine and the link is remembered.</p><ul class="l">${pl.unmatched.slice(0,60).map((u,i)=>`<li><div class="it"><b>${esc(u.name||u.code)}</b><span class="n">${num(u.qty)}</span><small>${esc(u.name?u.code:'')}</small></div><label class="w">Same as<input list="names" id="u-${i}" data-link="${esc(akey(u))}" placeholder="Type a medicine here"></label><br class="w"></li>`).join('')}</ul>${pl.unmatched.length>60?'<p>Showing the first 60.</p>':''}</div>`}
+  if(imp.mode==='add')h+=`<h2>${num(pl.lines.reduce((a,l)=>a+l.d,0))} units in ${num(pl.lines.length)} batches</h2><p>${num(pl.news)} new medicines. The rest add to ones you already have.</p>${pl.noexp?`<p class="warn">${num(pl.noexp)} rows have no readable expiry date. They come in marked “no expiry date”.</p>`:''}<ul class="l">${pl.lines.slice(0,8).map(l=>`<li><div class="it"><b>${esc((l.def||items[l.p]).name)}</b><span class="n">+${num(l.d)}</span><small>${l.lot?'Lot '+esc(l.lot)+', ':''}${when(l.exp)}</small></div></li>`).join('')}</ul>${pl.lines.length>8?'<p>First 8 shown.</p>':''}`;
+  if(imp.mode!=='stock'){const d=dupes(),badDates=imp.mode==='sold'&&!(imp.from&&imp.to&&imp.from<=imp.to);
+    if(badDates)h+='<p class="bad">Enter the first and last sales dates in order.</p>';
+    if(d)h+=`<p class="bad">${d}</p><label class="chk"><input type="checkbox" id="okdup"${imp.ok?' checked':''}>Apply it anyway</label>`;
+    h+=`<div class="row w"><button class="b p" data-a="apply"${!pl.lines.length||badDates||(d&&!imp.ok)||busy?' disabled':''}>${busy?'Saving…':imp.mode==='sold'?'Deduct these sales':'Add this stock'}</button><button class="b" data-a="cancel">Cancel</button></div>`}
+  box.innerHTML=h},
+history(){const st={done:'',started:'<span class="bad">not finished</span>',undone:'undone'};
+  $('imports').innerHTML=imports.map(r=>`<li><div class="it"><b>${r.kind==='sold'?'Sales deducted':'Stock added'}: ${num(r.units)} units</b><span class="w">${r.status==='started'?`<button class="b" data-a="finish" data-p="${esc(r.id)}">Finish</button> `:''}${r.status!=='undone'?`<button class="b" data-a="undoImp" data-p="${esc(r.id)}">Undo</button>`:''}</span><small>${esc(new Date(r.at).toLocaleString())}. ${esc(r.file)}${r.from?', sales '+esc(nice(r.from))+' to '+esc(nice(r.to)):''} ${st[r.status]||''}</small></div></li>`).join('')||'<li><p>No files applied yet.</p></li>';
+  $('log').innerHTML=logs.flatMap(d=>Object.values(d.e||{})).sort((a,b)=>b.t-a.t).slice(0,300).map(e=>`<li><div class="it"><b>${esc(e.name)}</b><span></span><small>${esc(e.text)}. ${esc(new Date(e.t).toLocaleString())}</small></div></li>`).join('')||'<li><p>No changes yet.</p></li>'}};
+const TABS=Object.keys(views),tab=()=>TABS.includes(location.hash.slice(1))?location.hash.slice(1):'stock';
+const chart=()=>{const bs=batches(),n=new Date(),cols=[{k:'x',l:'Past',v:0,c:'x'}];for(let i=0;i<12;i++){const d=new Date(n.getFullYear(),n.getMonth()+i,1);cols.push({k:iso(d).slice(0,7),l:d.toLocaleDateString('en-US',{month:'short'}),v:0,c:i<3?'s':''})}
+  for(const b of bs)if(b.exp){const c=left(b.exp)<0?cols[0]:cols.find(c=>c.k===b.exp.slice(0,7));if(c)c.v+=b.qty}
+  const max=Math.max(1,...cols.map(c=>c.v)),short=v=>v>=1e4?Math.round(v/1000)+'k':v>=1000?(v/1000).toFixed(1)+'k':Math.round(v);
+  $('chart').hidden=!bs.length;$('months').innerHTML=cols.map(c=>`<button class="${c.c}" data-a="month" data-p="${c.k}" aria-label="${c.k==='x'?'Already expired':mname(c.k)}: ${num(c.v)} units">${c.v?short(c.v):''}<i style="height:${c.v/max*88}px"></i>${c.l}</button>`).join('')};
+const render=force=>{const t=tab();document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  for(const v of TABS)$('v-'+v).hidden=!ready||v!==t;if(!ready)return;chart();
+  // a live update must not rebuild a field someone is typing in
+  if(t==='pos'&&!force&&$('imp').contains(document.activeElement)&&document.activeElement.matches('input,select'))return;
+  views[t]()};
+
+/* Dialogs */
+const ACT={sold:['Sold',-1],used:['Used in store',-1],in:['Delivery received',1],back:['Customer return added',1],exp:['Removed, expired',-1],dmg:['Removed, damaged',-1],sup:['Returned to supplier',-1],count:['Counted on shelf',0]};
+const show=(kind,p,b,vals)=>{const it=items[p],x=it?.batches[b];if(p&&!it||b&&!x)return;dlg={kind,p,b};let h;
+  const close='<button type="button" class="b" data-a="close">Close</button>';
+  if(kind==='item'){const bs=Object.entries(it.batches).sort(([,a],[,c])=>(a.exp||'9').localeCompare(c.exp||'9')),li=([id,b])=>`<li><button class="it" data-a="batch" data-p="${esc(p)}" data-b="${esc(id)}"><b>${b.lot?'Lot '+esc(b.lot):'No lot number'}</b><span class="n">${num(b.qty)}</span><small>${when(b.exp)}</small></button></li>`,z=bs.filter(([,b])=>!b.qty);
+    h=`<h2 id="dt">${esc(it.name)}</h2><p>${num(total(it))} ${esc(it.unit)} in stock${it.code?'. Code '+esc(it.code):''}${it.low?'. Low at '+num(it.low):''}${it.cost?'. Cost '+peso(it.cost):''}${it.supplier?'. From '+esc(it.supplier):''}</p><p class="w"><small>Tap a batch to record a sale, a count or a removal.</small></p><ul class="l">${bs.filter(([,b])=>b.qty).map(li).join('')||'<li><p>No stock.</p></li>'}</ul>${z.length?`<details><summary>${z.length} empty ${z.length===1?'batch':'batches'}</summary><ul class="l">${z.slice(-30).map(li).join('')}</ul></details>`:''}<div class="row"><button class="b p w" data-a="newBatch" data-p="${esc(p)}">Add a batch</button><button class="b w" data-a="editItem" data-p="${esc(p)}">Edit details</button>${close}</div>`}
+  const lotexp=x=>`<label>Lot number<input id="f-lot" maxlength="40" autocomplete="off" value="${esc(x?.lot)}"></label><label>Expiry date<input id="f-exp" type="date" min="2000-01-01" max="2100-12-31" value="${esc(x?.exp)}"></label>`,hint='<p><small>If the box shows only month and year, use the last day of that month.</small></p>';
+  const err='<p class="bad" id="ferr" role="alert"></p>';
+  if(kind==='edit')h=`<form><h2 id="dt">${p?'Edit details':'Add a medicine'}</h2><label>Name and strength<input id="f-name" required maxlength="120" autocomplete="off" placeholder="Paracetamol 500 mg tablet" value="${esc(it?.name)}"></label><div class="grid"><label>Supplier<input id="f-sup" maxlength="80" value="${esc(it?.supplier)}"></label><label>Cost per unit (₱)<input id="f-cost" type="number" min="0" step="any" value="${esc(it?.cost||'')}"></label></div><div class="grid"><label>POS code or barcode<input id="f-code" maxlength="60" autocomplete="off" value="${esc(it?.code)}"></label><label>Counted in<input id="f-unit" required maxlength="20" value="${esc(it?.unit||'pcs')}"></label><label>Warn when at or below<input id="f-low" type="number" min="0" step="any" value="${esc(it?.low||'')}"></label></div><p><small>Count in the same unit your POS uses, such as pieces or boxes.</small></p>${p?'':`<h3>First batch</h3><div class="grid">${lotexp()}<label>Quantity<input id="f-qty" type="number" min="0" step="any"></label></div>${hint}`}${err}<div class="row"><button class="b p">Save</button>${p?`<button type="button" class="b d" data-a="del" data-p="${esc(p)}">Delete medicine</button>`:''}${close}</div></form>`;
+  if(kind==='newBatch')h=`<form><h2 id="dt">Add a batch of ${esc(it.name)}</h2><div class="grid">${lotexp()}<label>Quantity (${esc(it.unit)})<input id="f-qty" type="number" min="0.001" step="any" required></label></div>${hint}${err}<div class="row"><button class="b p">Save</button>${close}</div></form>`;
+  if(kind==='batch')h=`<form><h2 id="dt">${esc(it.name)}</h2><p>${num(x.qty)} ${esc(it.unit)} in this batch</p><div class="grid"><label>What happened<select id="f-act">${Object.entries(ACT).map(([k,[t]])=>`<option value="${k}">${t}</option>`).join('')}</select></label><label><span id="ql">How many</span><input id="f-qty" type="number" min="0" step="any"></label></div><h3>Batch details</h3><div class="grid">${lotexp(x)}</div>${err}<div class="row"><button class="b p">Save</button>${close}</div></form>`;
+  $('dlg').innerHTML=h;if(!$('dlg').open)$('dlg').showModal();for(const k in vals||{})if($(k))$(k).value=vals[k];qlabel()};
+const qlabel=()=>{if($('ql'))$('ql').textContent=$('f-act').value==='count'?'Count now':'How many'};
+const close=()=>{dlg=null;$('dlg').open&&$('dlg').close()};
+const putItem=(p,o)=>edit(p[0],()=>({items:{[p]:o}}));
+const submit=()=>{const{kind,p,b}=dlg,v=i=>$('f-'+i)?.value.trim()??'',no=m=>{$('ferr').textContent=m};
+  const exp=v('exp'),qty=r3(+v('qty')||0),lot=v('lot');
+  if(qty<0)return no('The quantity cannot be negative.');
+  if(kind==='edit'){const o={name:v('name'),code:v('code'),unit:v('unit')||'pcs',low:Math.max(0,+v('low')||0),cost:Math.max(0,+v('cost')||0),supplier:v('sup')};
+    if(!o.name)return no('Enter a name.');
+    const clash=Object.entries(items).find(([q,i])=>q!==p&&(o.code&&ckey(i.code)===ckey(o.code)||norm(i.name)===norm(o.name)&&!(o.code&&i.code)));
+    if(clash)return no(`${clash[1].name} already uses that ${o.code&&ckey(clash[1].code)===ckey(o.code)?'code':'name'}.`);
+    if(!p&&qty&&!exp)return no('Enter the expiry date for this batch.');
+    save(async()=>{const id=p||uid();if(!p)o.batches=qty?{[uid()]:{lot,exp,qty}}:{};await putItem(id,o);close();toast('Saved.');await note(o.name,p?'Details edited':`Added with ${num(qty)} ${o.unit}`)})}
+  if(kind==='newBatch'){if(!qty)return no('Enter the quantity.');if(!exp)return no('Enter the expiry date.');const id=uid(),n=items[p].name;
+    save(async()=>{await putItem(p,{batches:{[id]:{lot,exp,qty}}});close();toast('Batch added.',async()=>{await putItem(p,{batches:{[id]:null}});await note(n,'Undid the new batch')});await note(n,`Batch added: ${num(qty)}, lot ${lot||'none'}, expires ${nice(exp)}`)})}
+  if(kind==='batch'){const k=v('act'),[t,s]=ACT[k],given=$('f-qty').value!=='',old=items[p].batches[b],n=items[p].name,det=lot!==(old.lot||'')||exp!==(old.exp||'');
+    if(!given&&!det)return no('Enter a quantity, or change the batch details.');
+    let was,now;save(async()=>{let over=false;await edit(p[0],its=>{const c=its[p]?.batches[b];if(!c){over=true;return null}was=c.qty;now=!given?was:s?r3(was+s*qty):qty;if(now<0){over=true;return null}return{items:{[p]:{batches:{[b]:{lot,exp,qty:now}}}}}});
+      if(over)return no(was===undefined?'This batch was removed on another device.':`Only ${num(was)} left in this batch.`);
+      close();toast('Saved.',async()=>{await edit(p[0],its=>{const c=its[p]?.batches[b];return c?{items:{[p]:{batches:{[b]:{lot:old.lot||'',exp:old.exp||'',qty:Math.max(0,r3(c.qty+was-now))}}}}}:null});await note(n,'Undid: '+t)});
+      await note(n,(given?`${t}: ${s?num(qty)+', ':''}${num(was)} to ${num(now)}`:'')+(det?`${given?'. ':''}Batch details changed to lot ${lot||'none'}, expires ${nice(exp)}`:''))})}};
+
+/* Sharing */
+const copy=async t=>{try{await navigator.clipboard.writeText(t);toast('Copied. Paste it into your message.')}catch{dlg=null;$('dlg').innerHTML=`<h2 id="dt">Copy this list</h2><textarea rows="12" readonly>${esc(t)}</textarea><div class="row"><button class="b" data-a="close">Close</button></div>`;$('dlg').showModal();$('dlg').querySelector('textarea').select()}};
+const csv=async(name,rows)=>{const c=v=>{let s=String(v??'');if(typeof v!=='number'&&/^[=+\-@\t]/.test(s))s="'"+s;return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  try{await dl.save({filename:name+' '+iso(new Date())+'.csv',data:'\ufeff'+rows.map(r=>r.map(c).join(',')).join('\r\n')})}catch(e){if(e.code!=='declined')toast('The download did not work here. Try from a computer.')}};
+const batchCsv=r=>[['Medicine','Code','Lot','Expiry','Days left','Quantity','Unit','Cost per unit','Value at cost','Supplier'],...r.map(b=>[b.it.name,b.it.code,b.lot,b.exp,b.exp?left(b.exp):'',b.qty,b.it.unit,b.it.cost||'',b.it.cost?Math.round(b.qty*b.it.cost*100)/100:'',b.it.supplier])];
+const SAMPLE=[['Paracetamol 500 mg tablet',100,[['PC2411',-12,40],['PC2506',210,600]]],['Amoxicillin 500 mg capsule',80,[['AX118',24,120],['AX131',300,200]]],['Cetirizine 10 mg tablet',50,[['CT09',58,90]]],['Losartan 50 mg tablet',100,[['LS77',145,300]]],['Metformin 500 mg tablet',100,[['MF301',82,60],['MF322',340,240]]],['Ascorbic acid 500 mg tablet',100,[['VC55',19,75]]],['Salbutamol 2.5 mg nebule',30,[['SB12',265,24]]],['Oral rehydration salts sachet',20,[['OR08',118,50]]]];
+const addSample=async()=>{const by={};SAMPLE.forEach(([name,low,bs],i)=>{const p=uid(),o={name,low,unit:'pcs',code:'SAMPLE-'+(i+1),sample:true,supplier:'Sample supplier '+'AB'[i%2],cost:[1.5,4,3,6,2.5,2,18,9][i],batches:{}};for(const[lot,d,qty]of bs){const t=new Date();t.setDate(t.getDate()+d);o.batches[uid()]={lot,exp:iso(t),qty}}(by[p[0]]??={})[p]=o});
+  for(const s in by)await edit(s,()=>({items:by[s]}))};
+
+const A={
+newItem:()=>show('edit'),open:d=>show('item',d.p),batch:d=>show('batch',d.p,d.b),newBatch:d=>show('newBatch',d.p),editItem:d=>show('edit',d.p),close,
+del:(d,el)=>{if(!el.dataset.sure){el.dataset.sure=1;el.textContent='Tap again to delete';return}const it=items[d.p];save(async()=>{await putItem(d.p,null);close();toast('Deleted.',async()=>{await putItem(d.p,it);await note(it.name,'Restored')});await note(it.name,`Deleted with ${num(total(it))} ${it.unit} in stock`)})},
+goAdd:()=>{document.querySelector('[name=mode][value=add]').checked=true;imp=null;location.hash='pos'},
+sample:()=>save(addSample),
+unsample:()=>save(async()=>{const by={};for(const[p,i]of Object.entries(items))if(i.sample)(by[p[0]]??={})[p]=null;for(const s in by)await edit(s,()=>({items:by[s]}));toast('Samples removed.')}),
+samplePos:()=>{const m=modeNow(),s=Object.values(items).filter(i=>i.sample);load(m==='add'?'Item Name,Item Code,Lot No,Expiry,Qty\nIbuprofen 200 mg tablet,SAMPLE-9,IB20,12/2027,150\n'+`${s[0].name},${s[0].code},PC2601,06/30/2028,200`:'Item Code,Description,'+(m==='sold'?'Qty Sold':'Stock On Hand')+'\n'+s.map((i,n)=>`${i.code},${i.name},${m==='sold'?5+n*4:total(i)-(n%3===1?6:n%4===2?-3:0)}`).join('\n')+`\nX-99,Loperamide 2 mg capsule,${m==='sold'?4:30}`,'Sample POS file')},
+paste:()=>{const t=$('paste').value;t.trim()?load(t,'Pasted rows'):toast('Paste some rows first.')},
+cancel:()=>{imp=null;$('file').value='';render(true)},
+apply:()=>save(async()=>{render(true);await apply()}),
+finish:d=>save(async()=>{await run(imports.find(r=>r.id===d.p));toast('Finished.')}),
+undoImp:d=>save(async()=>{await run(imports.find(r=>r.id===d.p),true);toast('Undone.')}),
+more:()=>{cap+=200;render()},month:d=>{month=d.p;location.hash==='#expiring'?render():location.hash='expiring'},allm:()=>{month=null;render()},
+copyExp:()=>{const r=expRows();if(!r.length)return toast('Nothing to share in this range.');copy(`${expTitle()}\nAs of ${nice(iso(new Date()))}${value(r)?'\nValue at cost: '+peso(value(r)):''}\n\n`+r.map(b=>`• ${b.it.name}: ${num(b.qty)} ${b.it.unit}${b.lot?', lot '+b.lot:''}, ${!b.exp?'no expiry date':left(b.exp)<0?'EXPIRED '+nice(b.exp):'expires '+nice(b.exp)}`).join('\n'))},
+copyLow:()=>{const by={};for(const it of Object.values(items).filter(reorder).sort((a,b)=>a.name.localeCompare(b.name)))(by[it.supplier||'No supplier recorded']??=[]).push(`• ${it.name}: ${num(sellable(it))} ${it.unit} left${it.low?', reorder at '+num(it.low):''}`);
+  copy(`To reorder\nAs of ${nice(iso(new Date()))}\n`+Object.entries(by).sort().map(([s,l])=>'\n'+s+'\n'+l.join('\n')).join('\n'))},
+csvExp:()=>csv('Expiring stock',batchCsv(expRows())),csvStock:()=>csv('All stock',batchCsv(batches().sort((a,b)=>a.it.name.localeCompare(b.it.name)))),
+copyCmp:()=>copy(`Stock differences, ${nice(iso(new Date()))}\n\n`+(plan().off.map(r=>`• ${r.it.name}: here ${num(r.ours)}, POS ${r.pos===null?'not listed':num(r.pos)}, difference ${r.diff>0?'+':''}${num(r.diff)}`).join('\n')||'No differences.')),
+csvCmp:()=>{const p=plan();csv('POS comparison',[['Medicine','Code','Stock here','POS stock','Difference'],...p.rows.map(r=>[r.it.name,r.it.code,r.ours,r.pos??'Not in POS',r.diff]),...p.unmatched.map(u=>[u.name,u.code,'Not here',u.qty,''])])}};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el)A[el.dataset.a](el.dataset,el)});
+$('dlg').addEventListener('submit',e=>{e.preventDefault();if(!busy)submit()});
+$('dlg').addEventListener('close',()=>dlg=null);
+$('dlg').addEventListener('change',qlabel);
+$('q').addEventListener('input',()=>{cap=200;render()});$('flt').addEventListener('change',()=>render());
+$('win').addEventListener('change',()=>{month=null;render()});
+$('modes').addEventListener('change',()=>{if(imp){imp.mode=modeNow();imp.map=guess(imp.head,imp.mode);imp.ok=false}render(true)});
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(f)load(await f.arrayBuffer(),f.name)});
+$('imp').addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.map)imp.map[t.dataset.map]=+t.value;else if(t.id==='dm')imp.dm=t.value;else if(t.id==='from'||t.id==='to')imp[t.id]=t.value;else if(t.id==='showall')imp.all=t.checked;else if(t.id==='okdup')imp.ok=t.checked;
+  else if(t.dataset.link){const p=Object.keys(items).find(p=>label(items[p])===t.value);if(!p)return t.value&&toast('Pick a medicine from the list.');const k=t.dataset.link;t.blur();return save(async()=>{await putItem(p,{alias:{[k]:true}});toast('Linked.')})}
+  const id=t.id;render(true);$(id)?.focus()});
+addEventListener('hashchange',()=>{if(location.hash!=='#expiring')month=null;render(true)});
+
+const start=async h=>{
+  if(h.q)$('q').value=h.q;if(h.win)$('win').value=h.win;if(h.mode)document.querySelector(`[name=mode][value=${h.mode}]`).checked=true;if(h.paste)$('paste').value=h.paste;
+  if(h.imp){try{await lib();imp=h.imp}catch{}}
+  let first=true;const slow=setTimeout(()=>{if(!ready)$('state').textContent='Your stock cannot be reached yet. Still trying…'},10000);
+  const dead=e=>{console.error(e);clearTimeout(slow);$('state').hidden=false;$('state').textContent='The connection to your stock was lost. Close and reopen this page.';document.body.classList.add('ro')};
+  db=await trial.use('db');if(!db){clearTimeout(slow);$('state').textContent='Sign in to Claude to see the stock.';return}
+  trial.use('downloads').then(d=>{dl=d;document.querySelectorAll('.csv').forEach(b=>b.hidden=!d);render()});
+  trial.use('user').then(async u=>{if(u&&await u.can('data.write')===false)document.body.classList.add('ro')});
+  db.collection('stock').onSnapshot(s=>{items={};for(const d of s.docs)Object.assign(items,live(d.data().items));
+    if(!s.metadata.fromCache){clearTimeout(slow);ready=true;$('state').hidden=true}
+    $('names').innerHTML=Object.values(items).map(i=>`<option value="${esc(label(i))}">`).join('');render();
+    if(ready&&first){first=false;if(h.dlg)show(h.dlg.kind,h.dlg.p,h.dlg.b,h.vals)}else if(dlg?.kind==='item')items[dlg.p]?show('item',dlg.p):close()},dead);
+  db.collection('imports').orderBy('at','desc').limit(40).onSnapshot(s=>{imports=s.docs.map(d=>d.data());render()},dead);
+  db.collection('log').orderBy('day','desc').limit(14).onSnapshot(s=>{logs=s.docs.map(d=>d.data());render()},dead)};
+const hot=window.claude?.hot;
+hot?.snapshot(()=>({q:$('q').value,win:$('win').value,mode:modeNow(),paste:$('paste').value,imp,dlg,vals:Object.fromEntries([...$('dlg').querySelectorAll('input,select')].map(e=>[e.id,e.value]))}));
+render();
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
